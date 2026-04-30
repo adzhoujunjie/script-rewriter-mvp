@@ -15,6 +15,7 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const model = (process.env.OPENAI_MODEL || "").trim();
 const apiKey = process.env.OPENAI_API_KEY;
+const baseUrl = (process.env.OPENAI_BASE_URL || "").trim();
 const proxyUrl = (process.env.OPENAI_PROXY_URL || "").trim();
 const proxyAgent = proxyUrl ? new ProxyAgent(proxyUrl) : undefined;
 const openaiFetch = proxyAgent
@@ -57,6 +58,7 @@ app.post("/api/rewrite", async (req, res) => {
 
   const client = new OpenAI({
     apiKey,
+    ...(baseUrl ? { baseURL: baseUrl } : {}),
     fetch: openaiFetch,
   });
 
@@ -121,6 +123,7 @@ app.post("/api/rewrite", async (req, res) => {
 app.listen(port, () => {
   console.log("[config] OPENAI_API_KEY loaded:", Boolean(apiKey));
   console.log("[config] OPENAI_MODEL:", model || "");
+  console.log("[config] OPENAI_BASE_URL loaded:", Boolean(baseUrl));
   console.log("[config] PORT:", port);
   console.log("[config] OPENAI_PROXY_URL loaded:", Boolean(proxyUrl));
   console.log(`Server running at http://localhost:${port}`);

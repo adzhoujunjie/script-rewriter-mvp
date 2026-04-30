@@ -55,6 +55,7 @@ cp .env.example .env
 ```env
 OPENAI_API_KEY=你的真实Key
 OPENAI_MODEL=你要使用的模型名
+OPENAI_BASE_URL=
 PORT=3000
 OPENAI_PROXY_URL=http://127.0.0.1:7890
 ```
@@ -62,6 +63,17 @@ OPENAI_PROXY_URL=http://127.0.0.1:7890
 > 注意：`OPENAI_API_KEY` 只在后端读取，前端不会暴露该值。
 
 > 中国网络环境建议在 `.env` 中配置 `OPENAI_PROXY_URL=http://127.0.0.1:7890`，让后端通过本地 Clash 代理访问 OpenAI。
+
+### 使用云飞 API（OpenAI 兼容接口）
+
+如果你希望改用云飞 API，请将 `.env` 配置为：
+
+```env
+OPENAI_API_KEY=云飞API Key
+OPENAI_MODEL=云飞支持的模型名
+OPENAI_BASE_URL=https://apiyunfei.com/v1
+PORT=3000
+```
 
 ## 启动本地服务
 
