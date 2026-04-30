@@ -70,6 +70,28 @@ npm run dev
 
 - http://localhost:3000
 
+
+## 配置健康检查（推荐先做）
+
+启动服务后，先访问：
+
+- http://localhost:3000/api/health
+
+期望返回类似：
+
+```json
+{
+  "ok": true,
+  "hasApiKey": true,
+  "model": "gpt-4.1-mini"
+}
+```
+
+说明：
+- `hasApiKey` 只显示是否读取到 Key（`true/false`），不会返回 Key 内容。
+- `model` 用于确认当前生效的 `OPENAI_MODEL`。
+
+
 ## 如何测试第一条脚本
 
 1. 在页面输入原始脚本。
