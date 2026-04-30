@@ -56,9 +56,12 @@ cp .env.example .env
 OPENAI_API_KEY=你的真实Key
 OPENAI_MODEL=你要使用的模型名
 PORT=3000
+OPENAI_PROXY_URL=http://127.0.0.1:7890
 ```
 
 > 注意：`OPENAI_API_KEY` 只在后端读取，前端不会暴露该值。
+
+> 中国网络环境建议在 `.env` 中配置 `OPENAI_PROXY_URL=http://127.0.0.1:7890`，让后端通过本地 Clash 代理访问 OpenAI。
 
 ## 启动本地服务
 

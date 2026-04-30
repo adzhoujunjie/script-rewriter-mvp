@@ -2,6 +2,7 @@ const path = require("path");
 const express = require("express");
 const dotenv = require("dotenv");
 const OpenAI = require("openai");
+const { ProxyAgent } = require("undici");
 
 const { loadRules } = require("./ruleLoader");
 const { buildPrompt } = require("./promptBuilder");
@@ -14,6 +15,8 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const model = (process.env.OPENAI_MODEL || "").trim();
 const apiKey = process.env.OPENAI_API_KEY;
+const proxyUrl = (process.env.OPENAI_PROXY_URL || "").trim();
+const proxyAgent = proxyUrl ? new ProxyAgent(proxyUrl) : undefined;
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.resolve(__dirname, "..", "public")));
@@ -49,7 +52,10 @@ app.post("/api/rewrite", async (req, res) => {
     });
   }
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({
+    apiKey,
+    fetchOptions: proxyAgent ? { dispatcher: proxyAgent } : undefined,
+  });
 
   try {
     // MVP 阶段：每次请求都重新读取规则文件，不做缓存
@@ -113,5 +119,6 @@ app.listen(port, () => {
   console.log("[config] OPENAI_API_KEY loaded:", Boolean(apiKey));
   console.log("[config] OPENAI_MODEL:", model || "");
   console.log("[config] PORT:", port);
+  console.log("[config] OPENAI_PROXY_URL loaded:", Boolean(proxyUrl));
   console.log(`Server running at http://localhost:${port}`);
 });
