@@ -2,6 +2,7 @@ const path = require("path");
 const express = require("express");
 const dotenv = require("dotenv");
 const OpenAI = require("openai");
+const { ProxyAgent } = require("undici");
 
 const { loadRules } = require("./ruleLoader");
 const { buildPrompt } = require("./promptBuilder");
@@ -12,14 +13,19 @@ dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
-const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const model = (process.env.OPENAI_MODEL || "").trim();
 const apiKey = process.env.OPENAI_API_KEY;
+const proxyUrl = (process.env.OPENAI_PROXY_URL || "").trim();
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.resolve(__dirname, "..", "public")));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true });
+  res.json({
+    ok: true,
+    hasApiKey: Boolean(apiKey),
+    model: model || null,
+  });
 });
 
 app.post("/api/rewrite", async (req, res) => {
@@ -34,11 +40,23 @@ app.post("/api/rewrite", async (req, res) => {
   if (!apiKey) {
     return res.status(500).json({
       ok: false,
-      message: "服务器缺少 OPENAI_API_KEY，请检查 .env 配置。",
+      message: "生成失败：未读取到 OPENAI_API_KEY，请检查 .env 配置并重启服务。",
     });
   }
 
-  const client = new OpenAI({ apiKey });
+  if (!model) {
+    return res.status(500).json({
+      ok: false,
+      message: "生成失败：OPENAI_MODEL 为空，请在 .env 中配置模型名并重启服务。",
+    });
+  }
+
+  const client = new OpenAI({
+    apiKey,
+    fetchOptions: proxyUrl
+      ? { dispatcher: new ProxyAgent(proxyUrl) }
+      : undefined,
+  });
 
   try {
     // MVP 阶段：每次请求都重新读取规则文件，不做缓存
@@ -56,13 +74,11 @@ app.post("/api/rewrite", async (req, res) => {
 
     try {
       parsed = JSON.parse(content);
-    } catch (_e) {
-      // 兜底：模型非 JSON 时，仍返回固定结构，避免前端报错
-      parsed = {
-        问题诊断: "模型输出未严格遵循 JSON，已做兜底处理。建议优化提示词后重试。",
-        修改后脚本: content.slice(0, 200) || "暂未生成可用脚本，请重试。",
-        修改说明: "本次结果使用了非 JSON 兜底逻辑。",
-      };
+    } catch (parseError) {
+      return res.status(502).json({
+        ok: false,
+        message: "生成失败：模型返回内容不是合法 JSON，请重试或调整提示词。",
+      });
     }
 
     return res.json({
@@ -75,16 +91,35 @@ app.post("/api/rewrite", async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("[POST /api/rewrite] OpenAI API 调用失败：", error);
+
     const status = Number(error?.status) || 500;
-    const detail = error?.message || "未知错误";
+    const code = String(error?.code || "").toLowerCase();
+    const type = String(error?.type || "").toLowerCase();
+    const message = String(error?.message || "");
+    const lower = message.toLowerCase();
+
+    let userMessage = "生成失败：调用 OpenAI 接口时发生未知错误，请查看服务端日志。";
+
+    if (status === 401 || status === 403 || code.includes("invalid_api_key") || lower.includes("incorrect api key") || lower.includes("api key") || lower.includes("permission")) {
+      userMessage = "生成失败：API Key 无效或权限不足，请检查 OPENAI_API_KEY。";
+    } else if (status === 404 || code === "model_not_found" || lower.includes("model") && (lower.includes("not found") || lower.includes("does not exist") || lower.includes("not have access"))) {
+      userMessage = "生成失败：模型名称不存在或无权限，请检查 OPENAI_MODEL。";
+    } else if (code.includes("enotfound") || code.includes("econnrefused") || code.includes("etimedout") || type.includes("api_connection") || lower.includes("network") || lower.includes("fetch failed") || lower.includes("connection")) {
+      userMessage = "生成失败：网络无法访问 OpenAI，请检查本机网络或代理设置。";
+    }
 
     return res.status(status).json({
       ok: false,
-      message: `生成失败：${detail}`,
+      message: userMessage,
     });
   }
 });
 
 app.listen(port, () => {
+  console.log("[config] OPENAI_API_KEY loaded:", Boolean(apiKey));
+  console.log("[config] OPENAI_MODEL:", model || "");
+  console.log("[config] OPENAI_PROXY_URL loaded:", Boolean(proxyUrl));
+  console.log("[config] PORT:", port);
   console.log(`Server running at http://localhost:${port}`);
 });

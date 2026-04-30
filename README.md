@@ -55,10 +55,22 @@ cp .env.example .env
 ```env
 OPENAI_API_KEY=你的真实Key
 OPENAI_MODEL=你要使用的模型名
+OPENAI_PROXY_URL=http://127.0.0.1:7890
 PORT=3000
 ```
 
 > 注意：`OPENAI_API_KEY` 只在后端读取，前端不会暴露该值。
+
+
+### 中国网络环境代理配置（Clash）
+
+如果你的网络环境下 Node/OpenAI SDK 直连会超时（如 `connect ETIMEDOUT`），请在 `.env` 中配置：
+
+```env
+OPENAI_PROXY_URL=http://127.0.0.1:7890
+```
+
+服务端会在启动日志打印 `OPENAI_PROXY_URL loaded: true/false` 以确认是否生效（不会打印 API Key）。
 
 ## 启动本地服务
 
@@ -69,6 +81,28 @@ npm run dev
 启动成功后访问：
 
 - http://localhost:3000
+
+
+## 配置健康检查（推荐先做）
+
+启动服务后，先访问：
+
+- http://localhost:3000/api/health
+
+期望返回类似：
+
+```json
+{
+  "ok": true,
+  "hasApiKey": true,
+  "model": "gpt-4.1-mini"
+}
+```
+
+说明：
+- `hasApiKey` 只显示是否读取到 Key（`true/false`），不会返回 Key 内容。
+- `model` 用于确认当前生效的 `OPENAI_MODEL`。
+
 
 ## 如何测试第一条脚本
 
