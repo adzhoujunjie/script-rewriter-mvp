@@ -1,1 +1,122 @@
-# script-rewriter-mvp
+# 转转骑行达人脚本修改工具（MVP）
+
+一个面向新手的最小可用版本：输入一条达人口播脚本，选择脚本方向、修改目标、达人类型后，调用 OpenAI API 返回固定格式结果。
+
+## 功能范围（第一版）
+- 仅支持**单条脚本**修改。
+- 无登录、无数据库、无批量导入。
+- 后端每次生成都**重新读取本地规则 markdown 文件**（不缓存）。
+
+## 技术栈
+- Node.js + Express
+- 原生 HTML/CSS/JS
+- OpenAI Node SDK
+
+## 目录结构
+
+```text
+.
+├─ public/
+│  ├─ app.js
+│  ├─ index.html
+│  └─ style.css
+├─ rules/
+│  ├─ bad_examples.md
+│  ├─ good_examples.md
+│  └─ script_skill_rules.md
+├─ src/
+│  ├─ idGenerator.js
+│  ├─ promptBuilder.js
+│  ├─ ruleLoader.js
+│  ├─ server.js
+│  └─ validator.js
+├─ .env.example
+├─ .gitignore
+├─ package.json
+└─ README.md
+```
+
+## 安装依赖
+
+```bash
+npm install
+```
+
+## 创建 .env
+
+1. 复制模板：
+
+```bash
+cp .env.example .env
+```
+
+2. 编辑 `.env`，填写：
+
+```env
+OPENAI_API_KEY=你的真实Key
+OPENAI_MODEL=你要使用的模型名
+PORT=3000
+```
+
+> 注意：`OPENAI_API_KEY` 只在后端读取，前端不会暴露该值。
+
+## 启动本地服务
+
+```bash
+npm run dev
+```
+
+启动成功后访问：
+
+- http://localhost:3000
+
+
+## 配置自检（Health Check）
+
+服务启动后可访问：
+
+- `http://localhost:3000/api/health`
+
+预期返回：
+
+```json
+{
+  "ok": true,
+  "hasApiKey": true,
+  "model": "你配置的模型名"
+}
+```
+
+说明：
+- `hasApiKey` 只显示是否读取到 Key（true/false），不会泄露 Key 内容。
+- `model` 用于确认当前服务实际使用的模型。
+
+## 如何测试第一条脚本
+
+1. 在页面输入原始脚本。
+2. 选择脚本方向、修改目标、达人类型。
+3. 点击“生成修改稿”。
+4. 期望看到固定 4 项输出：
+   - 脚本编号
+   - 问题诊断
+   - 修改后脚本（默认最多 200 字）
+   - 修改说明
+
+## 常见报错与排查
+
+### 1) 页面提示“生成失败，请检查 API Key、模型名称或网络。”
+- 检查 `.env` 是否存在且有 `OPENAI_API_KEY`。
+- 检查 `OPENAI_MODEL` 名称是否可用。
+- 检查网络是否能访问 OpenAI 接口。
+- 查看服务端控制台报错详情。
+
+### 2) 服务端返回“服务器缺少 OPENAI_API_KEY”
+- 说明 `.env` 未配置或变量名写错。
+
+### 3) 模型输出不是 JSON
+- 后端已做兜底，不会让页面直接崩溃。
+- 可优化 `src/promptBuilder.js` 里的提示词，增强 JSON 稳定性。
+
+### 4) 修改规则后不生效
+- 本项目每次点击生成都会重新读取 `rules/*.md`。
+- 若仍未生效，确认你修改的是当前项目目录下的规则文件。
