@@ -17,6 +17,7 @@ const model = (process.env.OPENAI_MODEL || "").trim();
 const apiKey = process.env.OPENAI_API_KEY;
 const baseUrl = (process.env.OPENAI_BASE_URL || "").trim();
 const proxyUrl = (process.env.OPENAI_PROXY_URL || "").trim();
+const appPassword = String(process.env.APP_PASSWORD || "").trim();
 const proxyAgent = proxyUrl ? new ProxyAgent(proxyUrl) : undefined;
 const openaiFetch = proxyAgent
   ? (url, options = {}) => undiciFetch(url, { ...options, dispatcher: proxyAgent })
@@ -24,6 +25,33 @@ const openaiFetch = proxyAgent
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.resolve(__dirname, "..", "public")));
+
+function isPasswordValid(inputPassword = "") {
+  if (!appPassword) return true;
+  return String(inputPassword || "") === appPassword;
+}
+
+function getPasswordFromRequest(req) {
+  return String(req.get("x-app-password") || req.body?.password || "");
+}
+
+app.get("/api/access-check", (_req, res) => {
+  res.json({
+    ok: true,
+    requiresPassword: Boolean(appPassword),
+  });
+});
+
+app.post("/api/auth", (req, res) => {
+  if (isPasswordValid(getPasswordFromRequest(req))) {
+    return res.json({ ok: true });
+  }
+
+  return res.status(401).json({
+    ok: false,
+    message: "访问密码错误。",
+  });
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -34,6 +62,13 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.post("/api/rewrite", async (req, res) => {
+  if (!isPasswordValid(getPasswordFromRequest(req))) {
+    return res.status(401).json({
+      ok: false,
+      message: "访问密码错误。",
+    });
+  }
+
   const validation = validateInput(req.body);
   if (!validation.isValid) {
     return res.status(400).json({
@@ -126,5 +161,6 @@ app.listen(port, () => {
   console.log("[config] OPENAI_BASE_URL loaded:", Boolean(baseUrl));
   console.log("[config] PORT:", port);
   console.log("[config] OPENAI_PROXY_URL loaded:", Boolean(proxyUrl));
+  console.log("[config] APP_PASSWORD loaded:", Boolean(appPassword));
   console.log(`Server running at http://localhost:${port}`);
 });
