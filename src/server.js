@@ -2,7 +2,7 @@ const path = require("path");
 const express = require("express");
 const dotenv = require("dotenv");
 const OpenAI = require("openai");
-const { ProxyAgent } = require("undici");
+const { ProxyAgent, fetch: undiciFetch } = require("undici");
 
 const { loadRules } = require("./ruleLoader");
 const { buildPrompt } = require("./promptBuilder");
@@ -17,6 +17,9 @@ const model = (process.env.OPENAI_MODEL || "").trim();
 const apiKey = process.env.OPENAI_API_KEY;
 const proxyUrl = (process.env.OPENAI_PROXY_URL || "").trim();
 const proxyAgent = proxyUrl ? new ProxyAgent(proxyUrl) : undefined;
+const openaiFetch = proxyAgent
+  ? (url, options = {}) => undiciFetch(url, { ...options, dispatcher: proxyAgent })
+  : undefined;
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.resolve(__dirname, "..", "public")));
@@ -54,7 +57,7 @@ app.post("/api/rewrite", async (req, res) => {
 
   const client = new OpenAI({
     apiKey,
-    fetchOptions: proxyAgent ? { dispatcher: proxyAgent } : undefined,
+    fetch: openaiFetch,
   });
 
   try {
