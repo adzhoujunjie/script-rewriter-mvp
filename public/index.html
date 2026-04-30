@@ -7,43 +7,62 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main class="container">
-      <h1>转转骑行达人脚本修改工具（MVP）</h1>
+    <main class="workspace">
+      <header class="workspace-header">
+        <h1>转转骑行达人脚本修改工具</h1>
+        <p>基于脚本 Skill 自动诊断并优化达人口播内容</p>
+      </header>
 
-      <label for="rawScript">原始脚本</label>
-      <textarea id="rawScript" rows="8" placeholder="请输入达人口播脚本..."></textarea>
+      <section class="panel-grid">
+        <section class="panel panel-input">
+          <div class="field">
+            <label for="rawScript">原始脚本</label>
+            <textarea id="rawScript" rows="14" placeholder="请输入达人口播脚本..."></textarea>
+          </div>
 
-      <label for="direction">脚本方向</label>
-      <select id="direction">
-        <option>性价比</option>
-        <option>靠谱保障</option>
-        <option>购买攻略</option>
-        <option>供应商视角</option>
-        <option>真实购买</option>
-      </select>
+          <div class="field-grid">
+            <div class="field">
+              <label for="direction">脚本方向</label>
+              <select id="direction">
+                <option>性价比</option>
+                <option>靠谱保障</option>
+                <option>购买攻略</option>
+                <option>供应商视角</option>
+                <option>真实购买</option>
+              </select>
+            </div>
 
-      <label for="goal">修改目标</label>
-      <select id="goal">
-        <option>只优化原方向</option>
-        <option>更人话精简</option>
-        <option>新切口版本</option>
-      </select>
+            <div class="field">
+              <label for="goal">修改目标</label>
+              <select id="goal">
+                <option>只优化原方向</option>
+                <option>更人话精简</option>
+                <option>新切口版本</option>
+              </select>
+            </div>
 
-      <label for="creatorType">达人类型</label>
-      <select id="creatorType">
-        <option>干货教学型</option>
-        <option>吐槽型</option>
-        <option>测评型</option>
-        <option>老骑手经验型</option>
-        <option>朋友故事型</option>
-      </select>
+            <div class="field field-full">
+              <label for="creatorType">达人类型</label>
+              <select id="creatorType">
+                <option>干货教学型</option>
+                <option>吐槽型</option>
+                <option>测评型</option>
+                <option>老骑手经验型</option>
+                <option>朋友故事型</option>
+              </select>
+            </div>
+          </div>
 
-      <button id="submitBtn">生成修改稿</button>
-      <p id="status" class="status"></p>
+          <button id="submitBtn">生成修改稿</button>
+          <p id="status" class="status" aria-live="polite"></p>
+        </section>
 
-      <section class="output">
-        <h2>输出结果</h2>
-        <pre id="result">等待生成...</pre>
+        <section class="panel panel-output">
+          <h2>输出结果</h2>
+          <div id="result" class="result-cards">
+            <div class="result-empty">等待生成...</div>
+          </div>
+        </section>
       </section>
     </main>
 
